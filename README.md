@@ -132,16 +132,21 @@ The workflow is located at `.github/workflows/ci.yml`.
 
 ### Project structure
 
-```
+
 Thrivent-1A-financial-resilience-map/
 ├── README.md
+├── LICENSE
 ├── Challenge-Project-Overview.md
 ├── Getting-Started-for-Fellows.md
 ├── requirements.txt
 ├── pytest.ini
-├── app.py                      
-├── database.py                 
+├── app.py
+├── database.py
 ├── .gitignore
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 │
 ├── data/
 │   ├── raw/
@@ -151,6 +156,11 @@ Thrivent-1A-financial-resilience-map/
 │       ├── model_dataset_2025.csv
 │       ├── model_dataset_2025_spec.json
 │       └── logistic_test_predictions.csv
+│
+├── images/
+│   ├── eda_fragility_by_income.png
+│   ├── eda_fragility_by_wellbeing.png
+│   └── eda_fragility_by_credit_card.png
 │
 ├── notebooks/
 │   ├── 01_clean_survey.ipynb
@@ -171,23 +181,25 @@ Thrivent-1A-financial-resilience-map/
 │   └── gradient_boosting_without_ef.json
 │
 ├── src/
-│   ├── model.py                
-│   ├── train.py               
-│   ├── predict.py              
-│   └── inference.py            
+│   ├── __init__.py
+│   ├── model.py
+│   ├── train.py
+│   ├── predict.py
+│   └── inference.py
 │
 ├── tests/
 │   └── test_inference.py
 │
 └── outputs/
-    └── task3/
-        ├── bootstrap_intervals.csv
-        ├── bootstrap_paired_differences.csv
-        ├── calibration_bins.csv
-        ├── metrics.csv
-        ├── shap_importance.csv
-        └── test_predictions.csv
-```
+    ├── task3/
+    │   ├── bootstrap_intervals.csv
+    │   ├── bootstrap_paired_differences.csv
+    │   ├── calibration_bins.csv
+    │   ├── metrics.csv
+    │   ├── shap_importance.csv
+    │   └── test_predictions.csv
+    └── task5/
+        └── segment_profiles.csv
 
 ## Prediction Database: Storing the Model Predictions
 
