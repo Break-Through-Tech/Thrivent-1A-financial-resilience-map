@@ -20,15 +20,10 @@ The Financial Resilience Map investigates household financial fragility using th
 
 Completed work:
 
- - Replicated the Federal Reserve's published estimate that 63% of U.S. adults could cover a $400 emergency expense using cash or its equivalent. Our survey-weighted estimate was 63.14%, a difference of 0.14 percentage points.
-
- - Constructed a binary financial-fragility outcome from the pay_casheqv survey variable.
-
- - Developed stratified 80/20 training/test preprocessing workflow and trained a logistic regression, gradient-boosting classifier, and random forest model.
-
- - Identified 446 exploratory candidate features during initial preprocessing and refined the final modeling dataset to 425 predictors after additional exclusions to reduce target leakage and remove survey administration variables.
-
-#### **Model development:** See the model results and artifacts sections for the latest training, validation, and evaluation status.
+ -  Replicated the Federal Reserve's published estimate that 63% of U.S. adults could cover a $400 emergency with cash or its equivalent (our survey-weighted estimate: 63.14%).
+- Trained and compared logistic regression, gradient boosting, and random forest models on 425 survey features. All three reached ROC AUC 0.92–0.93, well above the 0.50 baseline.
+- Recommended logistic regression as the final model. It performs on par with gradient boosting, is the best calibrated, and is  explainable.
+- Built a Streamlit app that predicts fragility from just 8 questions, catching 80.2% of fragile respondents (vs 78.0% for the full 425-feature model).
 ---
 
 ## 👩🏽‍💻 **Setup and Installation**
@@ -421,6 +416,22 @@ We use the **2025 Survey of Household Economics and Decisionmaking (SHED)** data
 
 Survey blanks can represent questions that were not asked rather than missing responses. We therefore kept these responses separate from regular missing values. Survey weights were also preserved for population-level analysis.
 
+### Key Insights from EDA
+
+About **36.9%** of U.S. adults (population-weighted) could not cover a $400 emergency expense using cash or its equivalent, matching the Federal Reserve's published 63% who could. Fragility follows patterns.
+
+![Financial fragility by household income](/images/eda_fragility_by_income.png)
+
+**Fragility falls with income but doesn't disappear.** It drops from 86% of adults earning under $10,000 to 16% of those earning $150,000 or more. Even so, about 1 in 4 adults earning $100,000–$149,999 are fragile. So, income alone is not enough to identify who is at risk, which motivated using our survey's broader financial-behavior questions.
+
+![Financial fragility by self-assessed financial well-being](/images/eda_fragility_by_wellbeing.png)
+
+**Self-assessment understates risk.** Nearly 1 in 3 adults who say they are "doing okay" (31%) could not cover a $400 emergency with cash, compared with 11% of those "living comfortably" and 89% of those "finding it difficult to get by."
+
+![Financial fragility by credit card balance behavior](/images/eda_fragility_by_credit_card.png)
+
+**Survey skips do actually encode helpful information.** Respondents without a credit card are skipped by the credit card balance question (`C4A`), so their answer is blank. That group has the highest fragility rate of any `C4A` response: 72%, compared with 11% for people who always pay in full. Treating these blanks as ordinary missing values would have erased one of the strongest signals in the data. This is why we preserved skips as `__NOT_ASKED__`. 
+
 ---
 
 ## 🧠 **Model Development**
@@ -499,20 +510,30 @@ All three models rank Black respondents less accurately (ROC AUC about 0.85, vs 
 Logistic Regression performs as well as Gradient Boosting within test-set noise, is the best calibrated, and can be explained directly through its coefficients. It also relies less on race and ethnicity and on the emergency-finance questions. Gradient Boosting is kept as a cross-check, and Random Forest is not carried forward. See 10_final_model_comparison.ipynb for the full comparison.
 
 ---
-
 ## 🚀 **Next Steps**
 
-**You might consider addressing the following (as applicable):**
+### Limitations
 
-- What are some of the limitations of your model?
-- What would you do differently with more time/resources?
-- What additional datasets or techniques would you explore?
+- **A narrow outcome.** Fragility is defined by one survey question (covering a $400 expense with cash or its equivalent), measured at one point in time and self-reported.
+- **Unweighted matching.** The app finds similar respondents without using survey weights.
+
+### What we would do with more time
+
+- **Decide on protected attributes with evidence.** Retrain without race, ethnicity, and gender, then compare overall performance and subgroup gaps before choosing a final feature set.
+- **Choose a threshold for the use case.** The current 0.5 threshold is our default. Though, after consideration, a financial-education setting may justify a lower threshold that catches more fragile households at the cost of more false alarms.
+- **Explain individual predictions in the app.** Show users which of their answers raised or lowered their estimate, using the model's coefficients or SHAP values.
+
+### Additional data and techniques to explore
+
+- **Validate on the next SHED release** to test whether the model holds up on a new year of respondents.
+- **Revisit segmentation.** Try clustering methods that produce more stable segments (segments 2–4 currently average Jaccard 0.63–0.68) before showing segments to users.
+- **Model broader resilience outcomes,** such as the ability to cover three months of expenses, to capture longer-term resilience as well as short-term shocks.
 
 ---
 
 ## 📝 **License**
 
-This project is licensed under the MIT License.
+This project is licensed under the [MIT License](LICENSE).
 
 ---
 
