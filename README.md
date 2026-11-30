@@ -132,7 +132,7 @@ The workflow is located at `.github/workflows/ci.yml`.
 
 ### Project structure
 
-
+```
 Thrivent-1A-financial-resilience-map/
 ├── README.md
 ├── LICENSE
@@ -200,6 +200,7 @@ Thrivent-1A-financial-resilience-map/
     │   └── test_predictions.csv
     └── task5/
         └── segment_profiles.csv
+```
 
 ## Prediction Database: Storing the Model Predictions
 
