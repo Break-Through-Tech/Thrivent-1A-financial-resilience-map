@@ -1,5 +1,7 @@
 # Thrivent1A Financial Resilience Map
 
+> **Scope:** This project describes population-level patterns in the Federal Reserve's public SHED survey data. It is decision support for financial education, not a tool for scoring individuals or deciding eligibility, creditworthiness, or access to financial products.
+
 ### 👥 **Team Members**
 
 | Name           | GitHub Handle   | Contribution                                                                        |
@@ -20,43 +22,42 @@ The Financial Resilience Map investigates household financial fragility using th
 
 Completed work:
 
- -  Replicated the Federal Reserve's published estimate that 63% of U.S. adults could cover a $400 emergency with cash or its equivalent (our survey-weighted estimate: 63.14%).
+- Replicated the Federal Reserve's published estimate that 63% of U.S. adults could cover a $400 emergency with cash or its equivalent (our survey-weighted estimate: 63.14%).
 - Trained and compared logistic regression, gradient boosting, and random forest models on 425 survey features. All three reached ROC AUC 0.92–0.93, well above the 0.50 baseline.
-- Recommended logistic regression as the final model. It performs on par with gradient boosting, is the best calibrated, and is  explainable.
+- Recommended logistic regression as the final model. It performs on par with gradient boosting, is the best calibrated, and is explainable.
 - Built a Streamlit app that predicts fragility from just 8 questions, catching 80.2% of fragile respondents (vs 78.0% for the full 425-feature model).
+
 ---
 
 ## 👩🏽‍💻 **Setup and Installation**
 
-**IDE Used:** Google Colab
+**Environment:** The notebooks were developed in Google Colab. The scripts, app, and tests run locally with Python 3.10.
 
-To get started with this project, first clone this repository to your computer with the following command:
+#### 1. Clone and install
 
 ```bash
 git clone https://github.com/Break-Through-Tech/Thrivent-1A-financial-resilience-map.git
 cd Thrivent-1A-financial-resilience-map
+python -m venv .venv
 ```
 
-Then, install dependencies via the requirements.txt:
+Activate the environment:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate   # macOS/Linux
-.\.venv\Scripts\activate    # Windows
-pip install -r requirements.txt
+source .venv/bin/activate      # macOS/Linux
 ```
 
-For those who want to train the recommended model or generate predictions locally without working through the notebooks, we have also added standalone Python scripts in `src/`. Instructions for that workflow are provided below.
+```powershell
+.\.venv\Scripts\activate       # Windows
+```
 
-**Requirements:** Python 3.10 and the packages listed in `requirements.txt`.
-
-#### 1. Install dependencies
-
-From the repository root, create and activate a virtual environment using the instructions above, then run:
+Then install the dependencies:
 
 ```bash
 python -m pip install -r requirements.txt
 ```
+
+To train the model or generate predictions without the notebooks, use the scripts in `src/` (steps 2 and 3).
 
 #### 2. Train the model
 
@@ -116,7 +117,10 @@ For how the questions were chosen and how 8 answers become a full model input, s
 pytest
 ```
 
-`tests/test_inference.py` contains 14 tests. They run three representative profiles (financially secure, getting by, and financially stretched) through the full inference path and check the averaging over similar respondents, partial answers, linked survey features, and input validation.
+The suite has 23 tests in two files:
+
+- `tests/test_inference.py` (14 tests) runs three representative profiles (financially secure, getting by, and financially stretched) through the full inference path and checks the averaging over similar respondents, partial answers, linked survey features, and input validation.
+- `tests/test_prediction_history.py` (9 tests) checks that predictions are saved to and read back from the database correctly, that invalid values are rejected, and that the app still shows a prediction if saving fails.
 
 
 #### 6. Continuous Integration
@@ -188,7 +192,8 @@ Thrivent-1A-financial-resilience-map/
 │   └── inference.py
 │
 ├── tests/
-│   └── test_inference.py
+│   ├── test_inference.py
+│   └── test_prediction_history.py
 │
 └── outputs/
     ├── task3/
@@ -199,8 +204,31 @@ Thrivent-1A-financial-resilience-map/
     │   ├── shap_importance.csv
     │   └── test_predictions.csv
     └── task5/
-        └── segment_profiles.csv
+        ├── bootstrap_stability.csv
+        ├── demographic_association.csv
+        ├── segment_profiles.csv
+        ├── segment_risk_deciles.csv
+        └── segments.csv
 ```
+
+`outputs/task3/` holds the model-comparison outputs from notebook 08, and `outputs/task5/` holds the segmentation outputs from notebook 09.
+
+### Notebooks
+
+Run in numerical order. `03` writes the shared model dataset that notebooks 04–10 load.
+
+| Notebook | Purpose |
+|---|---|
+| `01_clean_survey` | Cleans the 2025 SHED file while keeping survey weights and skip logic; reports missingness and outliers |
+| `02_replicate_fed_estimate` | Reproduces the Fed's $400 emergency-expense estimate (63.14%) |
+| `03_build_model_dataset` | Builds the shared target, features, train/test split, and CV folds used by every model |
+| `04_logistic_regression_baseline` | Survey-weighted logistic regression (the recommended model) |
+| `05_gradient_boosting` | Gradient boosting model |
+| `06_tree_based_model` | Random forest model |
+| `07_model_evaluation` | Baseline comparison, confusion matrices, accuracy, precision, recall |
+| `08_success_metrics` | Shared metrics for all three models: calibration, bootstrap intervals, SHAP |
+| `09_segmentation` | K-prototypes household segments and stability check |
+| `10_final_model_comparison` | Side-by-side comparison, subgroup check, and model recommendation |
 
 ## Prediction Database: Storing the Model Predictions
 
@@ -213,7 +241,7 @@ Each record (saved prediction) contains:
 - The predicted probability of financial fragility (0 to 1)
 - An automatically generated timestamp in UTC (Coordinated Universal Time)
 
-The user's answers are not saved. Databases created before the probability column existed are upgraded automatically by `initialize_database()`; their older records show no probability.
+The user's answers are not saved.
 
 ### Create the database
 
@@ -257,9 +285,9 @@ On Streamlit Community Cloud the database file does not survive app restarts or 
 
 ## Prediction App: Design Decisions
 
-*Question selection, inference method, and validation by Ansa Kanwal (November Task 2). Form interface by Ethan Wang (November Task 1), built on `src/inference.py`.*
+*Question selection, inference method, and validation by Ansa Kanwal. Form interface by Ethan Wang, built on `src/inference.py`.*
 
-The model was trained on 425 survey features, but no user can be expected to answer 425 questions. The app asks **8**. This section explains which questions were chosen and why, how 8 answers become a full model input, how we checked the result, and how it relates to the Task 5 segmentation. The code is in `src/inference.py`.
+The model was trained on 425 survey features, but no user can be expected to answer 425 questions. The app asks **8**. This section explains which questions were chosen and why, how 8 answers become a full model input, how we checked the result, and how it relates to the household segmentation. The code is in `src/inference.py`.
 
 ### Results at a glance
 
@@ -286,7 +314,7 @@ With only 8 answers, the app catches slightly more fragile respondents than the 
 
 ### Why these 8 questions
 
-**The 8 questions cover all of the model's top 10 features.** They were chosen from the Task 3 SHAP analysis (`notebooks/08_success_metrics.ipynb`), which ranks how much each survey question drives the logistic regression's predictions (`outputs/task3/shap_importance.csv`). We re-computed that ranking independently and it matched exactly.
+**The 8 questions cover all of the model's top 10 features.** They were chosen from the SHAP analysis (`notebooks/08_success_metrics.ipynb`), which ranks how much each survey question drives the logistic regression's predictions (`outputs/task3/shap_importance.csv`). We re-computed that ranking independently and it matched exactly.
 
 | Question in the app | Survey feature (SHAP rank) |
 |---|---|
@@ -360,12 +388,12 @@ We tried three methods. Each was compared on how well it catches financially fra
   | Financially stretched | 97.5% | Fragile | 98.3% |
 
 - **Automated tests:** `tests/test_inference.py` runs these profiles and other checks on every pull request through GitHub Actions.
-- **Task 3 outputs verified:** we independently recomputed the main metrics in `outputs/task3/metrics.csv` (ROC AUC, PR AUC, Brier, log loss, accuracy, precision, recall) from the saved test predictions, and the logistic regression SHAP ranking. Both matched.
+- **Model-comparison outputs verified:** we independently recomputed the main metrics in `outputs/task3/metrics.csv` (ROC AUC, PR AUC, Brier, log loss, accuracy, precision, recall) from the saved test predictions, and the logistic regression SHAP ranking. Both matched.
 - **Caveat:** several methods were compared on the same test set while developing the app. The question set and the number of similar respondents were chosen by cross-validation on the training data only, and the improvement from averaging (68% to 80.2% recall) is far larger than test-set noise.
 
-### How this relates to the segmentation (Task 5)
+### How this relates to the household segmentation
 
-**Did the segmentation shape the question choice?** No. The questions come from the SHAP ranking. The two analyses do point at some of the same variables: 4 of the 8 questions (`B2`, `FD3`, `K21_d`, and `C2A` through the credit card question) are also features the Task 5 segments are built on.
+**Did the segmentation shape the question choice?** No. The questions come from the SHAP ranking. The two analyses do point at some of the same variables: 4 of the 8 questions (`B2`, `FD3`, `K21_d`, and `C2A` through the credit card question) are also features the segments in `09_segmentation.ipynb` are built on.
 
 **Could the app tell users which household segment they are in?** Not reliably with the current 8 questions:
 
@@ -373,13 +401,13 @@ We tried three methods. Each was compared on how well it catches financially fra
 - But using only the 8 app answers (assigning each of the 100 rows the app builds for a respondent, then taking the most common segment), only 47.4% of test respondents land in the same segment as in notebook 09. The segments depend heavily on age and household size (age has Cramér's V 0.55 with segment), which the app no longer asks. With the earlier 14-question version, which asked them, agreement was 93.7%.
 - So showing segments would mean adding the age and household questions back. They don't improve the fragility prediction (see above).
 
-**We also recommend caution before showing segments to users.** The Task 5 stability check found that only segment 1 (older, comfortable homeowners) is stable across refits (mean Jaccard 0.88). Segments 2 to 4 average 0.63 to 0.68, so their boundaries depend on the sample. If segments are added, they should be presented as rough groupings, not fixed types. This is not implemented yet and is a decision for the team.
+**We also recommend caution before showing segments to users.** The segmentation's stability check found that only segment 1 (older, comfortable homeowners) is stable across refits (mean Jaccard 0.88). Segments 2 to 4 average 0.63 to 0.68, so their boundaries depend on the sample. If segments are added, they should be presented as rough groupings, not fixed types. This is not implemented yet and is a decision for the team.
 
 ### Other decisions
 
-- **Model:** the app uses `logistic_regression_with_ef`, the model recommended in Task 4 and produced by `src/train.py`. The inference code reuses `src/model.py` rather than duplicating its loading and prediction logic.
+- **Model:** the app uses `logistic_regression_with_ef`, the model recommended in `10_final_model_comparison.ipynb` and produced by `src/train.py`. The inference code reuses `src/model.py` rather than duplicating its loading and prediction logic.
 - **No model file needed to deploy:** `.joblib` files are git-ignored. If the file is missing, the app rebuilds the model once using the regularization strength saved in `models/logistic_regression_with_ef.json`. This is the same final fit as `src/train.py` without repeating cross-validation, so the app works on a fresh clone or on Streamlit Community Cloud.
-- **Interface:** Task 2 included a basic placeholder `app.py`, which was always meant to be replaced. Ethan's Task 1 form replaced it. It builds its questions from `INPUT_FIELDS` and calls `FragilityPredictor.from_artifacts()` and `predictor.predict(answers)`.
+- **Interface:** The form builds its questions from `INPUT_FIELDS` and calls `FragilityPredictor.from_artifacts()` and `predictor.predict(answers)`.
 - **All questions required:** `src/inference.py` can handle skipped questions, but the form requires all 8 answers so that every prediction uses the full set.
 
 ### Limitations
@@ -408,7 +436,7 @@ Our intended deliverable is decision support for humans, particularly for financ
 
 ## 📊 **Data Exploration**
 
-We use the **2025 Survey of Household Economics and Decisionmaking (SHED)** dataset. The raw dataset contains **12,934 respondents and 815 columns**. Respondent IDs (`shedid`) and the four supplied survey weights (`weight`, `weight_pop`, `panel_weight`, and `panel_weight_pop`) were validated before preprocessing.
+We use the **2025 Survey of Household Economics and Decisionmaking (SHED)** dataset. The public-use file is included at `data/raw/public2025.csv` and can also be downloaded from the [Federal Reserve SHED data page](https://www.federalreserve.gov/consumerscommunities/shed_data.htm). The raw dataset contains **12,934 respondents and 815 columns**. Respondent IDs (`shedid`) and the four supplied survey weights (`weight`, `weight_pop`, `panel_weight`, and `panel_weight_pop`) were validated before preprocessing.
 
 ### Data Exploration and Preprocessing
 
@@ -455,25 +483,37 @@ The target variable, financially_fragile, is derived from pay_casheqv, indicatin
 
 Feature selection excludes respondent identifiers, survey weights, imputation flags, survey administration metadata, state-level geography, and the EF3_* variables directly involved in constructing the target to reduce data leakage.
 
-The resulting dataset contains 425 predictors: 11 numerical, 412 categorical, and 2 ordinal features. An additional feature set containing 409 predictors excludes 16 emergency-finance (EF) variables to examine how much model performance depends on questions closely related to the prediction target.
-Training and Preprocessing
+The resulting dataset contains 425 predictors: 11 numerical, 412 categorical, and 2 ordinal features. These come from the 446 candidates identified during data exploration, after removing 12 survey-administration columns, the 8 `EF3_*` columns used to build the target, and state-level geography. An additional feature set containing 409 predictors excludes 16 emergency-finance (EF) variables to examine how much model performance depends on questions closely related to the prediction target.
+
+### Training and Preprocessing
+
 We use a shared 80/20 stratified training/test split, containing 10,347 training respondents and 2,587 testing respondents. Five predefined stratified cross-validation folds are used for hyperparameter selection.
 
 Preprocessing is implemented within each model's scikit-learn pipeline to avoid fitting transformations on held-out observations.
+
 - Numerical features: Median imputation with missingness indicators. Numerical features are standardized for logistic regression.
 - Categorical features: Missing-value handling and one-hot encoding, with unknown categories ignored during prediction.
 - Ordinal features: Encoding based on predefined category orderings, with model-specific scaling as appropriate.
-Models are trained using population survey weights (weight_pop) normalized to a mean of one. Original survey weights are retained for population-weighted performance evaluation.
-Models Implemented
+
+Models are trained using population survey weights (`weight_pop`) normalized to a mean of one. Original survey weights are retained for population-weighted performance evaluation.
+
+### Models Implemented
+
 We developed and compared three supervised classification models:
-Model	Notebook	Approach
-Logistic Regression	04_logistic_regression_baseline.ipynb	Regularized linear baseline with five-fold cross-validation for selecting regularization strength
-Gradient Boosting	05_gradient_boosting.ipynb	Sequential tree-based ensemble with grid search over learning rate, number of estimators, tree depth, and subsampling
-Random Forest	06_tree_based_model.ipynb	Bagged decision-tree ensemble with cross-validation over tree complexity and feature-sampling settingsHyperparameters are selected using population-weighted cross-validation log loss. Each model is fitted on the training partition and evaluated against the same held-out test respondents.
-Sensitivity Analysis and Model Comparison
+
+| Model | Notebook | Approach |
+|---|---|---|
+| Logistic Regression | `04_logistic_regression_baseline.ipynb` | Regularized linear baseline with five-fold cross-validation for selecting regularization strength |
+| Gradient Boosting | `05_gradient_boosting.ipynb` | Sequential tree-based ensemble with grid search over learning rate, number of estimators, tree depth, and subsampling |
+| Random Forest | `06_tree_based_model.ipynb` | Bagged decision-tree ensemble with cross-validation over tree complexity and feature-sampling settings |
+
+Hyperparameters are selected using population-weighted cross-validation log loss. Each model is fitted on the training partition and evaluated against the same held-out test respondents.
+
+### Sensitivity Analysis and Model Comparison
+
 Each modeling approach is evaluated with and without the 16 emergency-finance variables. This sensitivity analysis investigates whether performance is driven primarily by questions closely related to the target or whether broader household, demographic, and financial characteristics also provide predictive information.
 
-07_model_evaluation.ipynb provides additional evaluation of the logistic regression baseline, while 08_success_metrics.ipynb consolidates comparisons across all three approaches. 10_final_model_comparison.ipynb combines the two into the final comparison, adding confusion matrices for all three models, a threshold trade-off, a subgroup check, and a model recommendation.
+`07_model_evaluation.ipynb` provides additional evaluation of the logistic regression baseline, while `08_success_metrics.ipynb` consolidates comparisons across all three approaches. `10_final_model_comparison.ipynb` combines the two into the final comparison, adding confusion matrices for all three models, a threshold trade-off, a subgroup check, and a model recommendation.
 
 The shared evaluation includes ROC AUC, PR AUC, Brier score, log loss, classification metrics, calibration analysis, bootstrap confidence intervals, and SHAP-based feature interpretation.
 
@@ -486,12 +526,20 @@ We evaluated Logistic Regression, Gradient Boosting, and Random Forest using the
 
 **Model Performance Comparison**
 
-| Model (with EF) | ROC AUC | PR AUC | Brier Score ↓ | Accuracy | Recall |
-|---|---:|---:|---:|---:|---:|
-| Logistic Regression | 0.925 | 0.875 | 0.103 | 85.6% | 78.0% |
-| Gradient Boosting | **0.928** | **0.880** | **0.100** | **86.2%** | **79.2%** |
-| Random Forest | 0.919 | 0.869 | 0.111 | 85.1% | 76.7% |
-| Training Prevalence Baseline | 0.500 | 0.370 | 0.233 | 63.0% | 0.0% |
+| Model (with EF) | ROC AUC | PR AUC | Brier ↓ | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.925 | 0.875 | 0.103 | 85.6% | 82.1% | 78.0% | 0.800 |
+| Gradient Boosting | **0.928** | **0.880** | **0.100** | **86.2%** | **82.9%** | **79.2%** | **0.810** |
+| Random Forest | 0.919 | 0.869 | 0.111 | 85.1% | 81.9% | 76.7% | 0.792 |
+| Training Prevalence Baseline | 0.500 | 0.370 | 0.233 | 63.0% | 0.0% | 0.0% | 0.000 |
+
+**Without the 16 emergency-finance (EF) questions**
+
+| Model (without EF) | ROC AUC | PR AUC | Brier ↓ | Accuracy | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Logistic Regression | 0.914 | 0.855 | 0.112 | 84.5% | 80.5% | 76.8% | 0.786 |
+| Gradient Boosting | 0.917 | 0.856 | 0.111 | 84.4% | 80.8% | 75.9% | 0.783 |
+| Random Forest | 0.907 | 0.848 | 0.122 | 83.0% | 79.3% | 73.4% | 0.762 |
 
 All three trained models substantially outperform the reference baseline. Gradient Boosting achieves the strongest predictive performance, closely followed by Logistic Regression.
 
@@ -523,12 +571,15 @@ All three models rank Black respondents less accurately (ROC AUC about 0.85, vs 
 Logistic Regression performs as well as Gradient Boosting within test-set noise, is the best calibrated, and can be explained directly through its coefficients. It also relies less on race and ethnicity and on the emergency-finance questions. Gradient Boosting is kept as a cross-check, and Random Forest is not carried forward. See 10_final_model_comparison.ipynb for the full comparison.
 
 ---
-## 🚀 **Next Steps**
-
-### Limitations
+## ⚠️ **Limitations**
 
 - **A narrow outcome.** Fragility is defined by one survey question (covering a $400 expense with cash or its equivalent), measured at one point in time and self-reported.
-- **Unweighted matching.** The app finds similar respondents without using survey weights.
+- **Associations, not causes.** SHED is a cross-sectional survey, so the models show which answers go with fragility, not what causes it.
+- **App-specific limits** (unweighted matching, protected attributes, more false alarms) are listed in the [Prediction App section](#limitations).
+
+---
+
+## 🚀 **Next Steps**
 
 ### What we would do with more time
 
@@ -552,7 +603,11 @@ This project is licensed under the [MIT License](LICENSE).
 
 ## 📄 **References**
 
-Board of Governors of the Federal Reserve System. Survey of Household Economics and Decisionmaking (SHED). DOI: 10.17016/datasets.002
+- Board of Governors of the Federal Reserve System. *Survey of Household Economics and Decisionmaking (SHED)* [dataset]. https://doi.org/10.17016/datasets.002
+- Board of Governors of the Federal Reserve System. [SHED 2025 Codebook](https://www.federalreserve.gov/consumerscommunities/files/SHED_2025codebook.pdf).
+- Andridge, R. R., & Little, R. J. A. (2010). A review of hot deck imputation for survey non-response. *International Statistical Review*, 78(1), 40–64.
+- Boriah, S., Chandola, V., & Kumar, V. (2008). Similarity measures for categorical data: A comparative evaluation. *Proceedings of the 2008 SIAM International Conference on Data Mining*, 243–254.
+- Rubin, D. B. (1987). *Multiple Imputation for Nonresponse in Surveys*. Wiley.
 
 ---
 
